@@ -1,0 +1,22 @@
+# NEXUS // Telemetry HUD
+GitHub Pages: https://nao550.github.io/p5/
+
+Buildless p5.js application (p5.js 1.11.3 vendored). Serve docs/ with any HTTP server. For example, `cd dist && python3 -m http.server 8080`.
+
+- `Meter`: layout, smoothed values, history, instrument renderers (20 types).
+- `TelemetrySource`: Perlin-noise simulation and JSON overrides. Future fetch/WebSocket adapters should pass normalized values through the same interface.
+- `buildLayout`: responsive, non-overlapping grid packing; reserves cells for all 20 types.
+- `window.HUD.setData({values:{M01:0.74,M02:0.32}})`: overrides values (range 0–1).
+- `window.HUD.getMeters()`: returns available IDs, types, labels and values.
+- `window.HUD.clearData()`: resumes simulation.
+- `HUD.setData` replaces the previous override map; unspecified IDs simulate. Module IDs denote placement order, so refresh the mapping after re-layout. Data imports are local and not uploaded.
+
+
+## GitHub Pages
+Settings → Pages → Deploy from a branch → main /docs.
+
+## Tests
+Run `node tests/hud.test.cjs` from the repository root.
+
+## Third-party dependency
+p5.js 1.11.3 is distributed under LGPL-2.1; see `docs/p5-license.txt` and the [upstream source at v1.11.3](https://github.com/processing/p5.js/tree/v1.11.3). The bundled file is unmodified. You can replace it with another compatible build.
