@@ -1,7 +1,7 @@
 # NEXUS // Telemetry HUD
 GitHub Pages: https://nao550.github.io/p5/
 
-Buildless p5.js application (p5.js 1.11.3 vendored). Serve docs/ with any HTTP server. For example, `cd dist && python3 -m http.server 8080`.
+Buildless p5.js application (p5.js 1.11.3 vendored). Serve docs/ with any HTTP server. For example, `cd docs && python3 -m http.server 8080`.
 
 - `Meter`: layout, smoothed values, history, instrument renderers (20 types).
 - `TelemetrySource`: Perlin-noise simulation and JSON overrides. Future fetch/WebSocket adapters should pass normalized values through the same interface.
