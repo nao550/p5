@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090f15">
+<title>AZURE LOOP — 蒼の循環</title>
+<meta name="description" content="蒼く発光する素材が姿を変えながら循環し続ける、p5.jsの自律精密工場。">
+<link rel="canonical" href="https://nao550.github.io/p5/azure-loop/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AZURE LOOP — 蒼の循環">
+<meta property="og:description" content="蒼い玉を分解・合成・液化・再生する、終わりのない自律循環工場。">
+<meta property="og:url" content="https://nao550.github.io/p5/azure-loop/">
+<meta property="og:image" content="https://nao550.github.io/p5/azure-loop/ogp.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/jpeg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AZURE LOOP — 蒼の循環">
+<meta name="twitter:description" content="蒼い玉が姿を変えながら循環する自律精密工場。">
+<meta name="twitter:image" content="https://nao550.github.io/p5/azure-loop/ogp.jpg">
+<style>
+:root{color-scheme:dark;--blue:#55c4ff;--line:#293946;--ink:#d5e4ed;--muted:#8a9ca9}*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#090f15;color:var(--ink);font:13px system-ui,sans-serif;overflow:hidden}
+#plant{position:fixed;inset:64px 0 37px;overflow:hidden;touch-action:none;cursor:grab}#plant:active{cursor:grabbing}canvas{display:block}
+header,footer{position:fixed;left:0;right:0;z-index:2;background:#0a1119ee;border-color:var(--line);display:flex;align-items:center;gap:16px;padding:0 20px}
+header{top:0;height:64px;border-bottom:1px solid var(--line);justify-content:space-between}
+.brand{display:flex;align-items:center;gap:12px;white-space:nowrap}.brandmark{width:30px;height:30px;border:1px solid #4690b4;display:grid;place-items:center;transform:rotate(45deg);box-shadow:0 0 13px #1e8fc333}.brandmark:before{content:"";width:10px;height:10px;background:#62cfff;border-radius:50%;box-shadow:0 0 9px #33adff}
+h1{font:700 22px ui-monospace,monospace;letter-spacing:.16em;margin:0;color:#dff3ff}.subtitle{font:10px ui-monospace,monospace;letter-spacing:.1em;color:var(--muted);margin-top:2px}
+.controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+button,select{font:12px system-ui,sans-serif;color:var(--ink);border:1px solid #354b5d;border-radius:4px;background:#131f2a;padding:8px 10px;cursor:pointer;white-space:nowrap}button:hover,select:hover{border-color:var(--blue);color:#fff}button:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}button[aria-pressed=true]{background:#193c50;color:#9bdefe}
+footer{bottom:0;height:37px;border-top:1px solid var(--line);justify-content:space-between;font:11px ui-monospace,monospace;color:var(--muted);white-space:nowrap;overflow:hidden}
+.online{color:#7bdfbc}.stats{display:flex;gap:19px}.stats strong{color:#c7eaff;font-weight:500}.keys{color:#748995}
+#exit{display:none;position:fixed;z-index:4;right:14px;top:14px;opacity:.4}#exit:hover,#exit:focus{opacity:1}body.immersive header,body.immersive footer{display:none}body.immersive #plant{inset:0}body.immersive #exit{display:block}
+@media(max-width:850px){header{height:100px;flex-wrap:wrap;padding:8px 12px;gap:5px}#plant{top:100px}.brand{gap:9px}.brandmark{width:23px;height:23px}h1{font-size:18px}.subtitle{display:none}.controls{justify-content:flex-start;gap:5px}button,select{padding:6px 8px}.keys{display:none}footer{padding:0 10px;gap:8px}.stats{gap:9px}}
+@media(max-width:400px){header{height:120px}#plant{top:120px}.mass{display:none}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="brandmark" aria-hidden="true"></div><div><h1>AZURE LOOP</h1><div class="subtitle">蒼の循環 / CLOSED MATERIAL CYCLE</div></div></div><div class="controls">
+<button id="pause" aria-pressed="false" title="Space">一時停止</button>
+<label>速度 <select id="speed" aria-label="加工速度"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+<button id="regen" title="R">再生成</button>
+<button id="minus" aria-label="縮小">−</button><button id="fit" title="全体を表示">全体</button><button id="plus" aria-label="拡大">＋</button>
+<button id="view" title="H">鑑賞</button><button id="full" title="F">全画面</button></div></header>
+<main id="plant" aria-label="蒼い素材が加工機械と配管を循環する工場"></main>
+<footer><span class="online" id="status">● ONLINE</span><div class="stats"><span>装置 <strong id="machines">28</strong></span><span>加工 <strong id="processed">0</strong></span><span class="mass">素材質量 <strong id="mass">0</strong></span><span>稼働 <strong id="active">0</strong></span></div><span class="keys">DRAG: PAN · WHEEL: ZOOM · H: VIEW · F: FULLSCREEN</span></footer>
+<button id="exit" title="H / Escape">鑑賞を終了</button>
+<script src="../p5.min.js"></script><script src="factory.js"></script>
+</body></html>

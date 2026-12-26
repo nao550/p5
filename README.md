@@ -5,6 +5,8 @@ GitHub Pages: https://nao550.github.io/p5/
 - [NEXUS — Telemetry HUD](https://nao550.github.io/p5/nexus/)
 - [ORRERY — Mechanical Telemetry](https://nao550.github.io/p5/orrery/)
 
+- [AZURE LOOP — 蒼の循環](https://nao550.github.io/p5/azure-loop/)
+
 新規作品は `docs/<slug>/index.html` に配置し、`docs/index.html` の作品カードと件数を更新してください。共通のp5.js本体は `docs/p5.min.js`。作品ごとのOGP画像・メタタグは各ディレクトリに設定します。
 
 ## NEXUS // Telemetry HUD
@@ -24,11 +26,19 @@ Buildless p5.js application (p5.js 1.11.3 vendored). Serve docs/ with any HTTP s
 
 Original retro-SF analog instrument panel, adapted from NEXUS's layout and telemetry architecture. 20 instrument types, moving needles, CRT displays, five palettes, and the same `window.HUD` JSON interface. Each work has its own rendering code and can run independently.
 
+## AZURE LOOP // 蒼の循環
+
+A closed material-cycle factory with 28 procedurally arranged machines, branching conveyors and liquid pipes. Materials retain mass, form, temperature and grade. Splitters produce two half-mass fragments; fusion waits for two fragments. Liquid is pumped, filtered and cast before solid machining and regeneration. The controls include pause, speed, layout regeneration, zoom, pan, immersive and fullscreen modes. No external services are needed.
+
+- `window.AZURE.stats()`: simulation mass, processed count, cycles, seed and machine count.
+- Keyboard: Space pause, R regenerate, H immersive, F fullscreen, Escape exit immersive.
+- Wheel zoom, drag pan; the whole plant fits by default.
+
 ## GitHub Pages
 Settings → Pages → Deploy from a branch → main /docs.
 
 ## Tests
-Run `node tests/hud.test.cjs && node tests/orrery.test.cjs` from the repository root.
+Run `node tests/hud.test.cjs && node tests/orrery.test.cjs && node tests/azure.test.cjs` from the repository root.
 
 ## Third-party dependency
 p5.js 1.11.3 is distributed under LGPL-2.1; see `docs/p5-license.txt` and the [upstream source at v1.11.3](https://github.com/processing/p5.js/tree/v1.11.3). The bundled file is unmodified. You can replace it with another compatible build.
