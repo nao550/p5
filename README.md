@@ -3,6 +3,7 @@ GitHub Pages: https://nao550.github.io/p5/
 
 ## 作品
 - [NEXUS — Telemetry HUD](https://nao550.github.io/p5/nexus/)
+- [ORRERY — Mechanical Telemetry](https://nao550.github.io/p5/orrery/)
 
 新規作品は `docs/<slug>/index.html` に配置し、`docs/index.html` の作品カードと件数を更新してください。共通のp5.js本体は `docs/p5.min.js`。作品ごとのOGP画像・メタタグは各ディレクトリに設定します。
 
@@ -19,11 +20,15 @@ Buildless p5.js application (p5.js 1.11.3 vendored). Serve docs/ with any HTTP s
 - `HUD.setData` replaces the previous override map; unspecified IDs simulate. Module IDs denote placement order, so refresh the mapping after re-layout. Data imports are local and not uploaded.
 
 
+## ORRERY // Mechanical Telemetry
+
+Original retro-SF analog instrument panel, adapted from NEXUS's layout and telemetry architecture. 20 instrument types, moving needles, CRT displays, five palettes, and the same `window.HUD` JSON interface. Each work has its own rendering code and can run independently.
+
 ## GitHub Pages
 Settings → Pages → Deploy from a branch → main /docs.
 
 ## Tests
-Run `node tests/hud.test.cjs` from the repository root.
+Run `node tests/hud.test.cjs && node tests/orrery.test.cjs` from the repository root.
 
 ## Third-party dependency
 p5.js 1.11.3 is distributed under LGPL-2.1; see `docs/p5-license.txt` and the [upstream source at v1.11.3](https://github.com/processing/p5.js/tree/v1.11.3). The bundled file is unmodified. You can replace it with another compatible build.
