@@ -1,6 +1,25 @@
 <!doctype html>
 <html lang="ja">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071017"><title>NEXUS — Telemetry HUD</title>
+<meta name="description" content="20種類のメーターが動くSF風テレメトリーHUD。p5.jsによるリアルタイムアニメーション、配色切替、ランダム配置、全画面表示。">
+<link rel="canonical" href="https://nao550.github.io/p5/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="NEXUS HUD">
+<meta property="og:title" content="NEXUS — Telemetry HUD">
+<meta property="og:description" content="20種類のメーターが動くSF風テレメトリーHUD。p5.jsによるリアルタイムアニメーション、配色切替、ランダム配置、全画面表示。">
+<meta property="og:url" content="https://nao550.github.io/p5/">
+<meta property="og:image" content="https://nao550.github.io/p5/ogp.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="暗い背景に色とりどりのSF風メーター、レーダー、波形グラフが並ぶNEXUS HUD">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="NEXUS — Telemetry HUD">
+<meta name="twitter:description" content="20種類のメーターが動くSF風テレメトリーHUD。p5.jsによるリアルタイムアニメーション、配色切替、ランダム配置、全画面表示。">
+<meta name="twitter:image" content="https://nao550.github.io/p5/ogp.jpg">
+<meta name="twitter:image:alt" content="色とりどりのSF風メーターが並ぶNEXUS HUD">
+
 <style>
 *{box-sizing:border-box}html,body{margin:0;color:#a1d4db;background:#050d13;font-family:ui-monospace,"SFMono-Regular",Consolas,monospace}body{min-height:100dvh;display:flex;flex-direction:column;--accent:#69e6db}header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 21px;background:#08131b;border-bottom:1px solid #23434b;flex-wrap:wrap}h1{font-size:20px;letter-spacing:.22em;margin:0;color:#dbf6f6;font-weight:650}h1 span{color:var(--accent);font-size:11px;letter-spacing:.1em;display:block;margin-top:4px} .brand{display:flex;align-items:center;gap:12px}.mark{width:34px;height:34px;border:1px solid var(--accent);transform:rotate(45deg);display:grid;place-items:center;box-shadow:0 0 14px #53e9de44}.mark:before{content:"";width:17px;height:17px;border:1px solid var(--accent);border-radius:50%}.controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}button,select{color:#c6e7ec;background:#0b2029;border:1px solid #31505a;border-radius:3px;padding:9px 12px;font:inherit;font-size:12px;cursor:pointer;min-height:36px}button:hover,select:hover{border-color:var(--accent);color:#fff}button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button.active{border-color:var(--accent);color:var(--accent)}#stage{position:relative;width:100%;flex:1;min-height:350px;overflow:hidden}canvas{display:block}footer{display:flex;justify-content:space-between;gap:8px;padding:8px 20px;font-size:11px;letter-spacing:.06em;color:#729da5;border-top:1px solid #23434b;background:#08131b;flex-wrap:wrap}.status{color:var(--accent)}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);margin-right:7px}#error{padding:12px;color:#ffb3a1;display:none}#notice{position:fixed;bottom:45px;left:50%;transform:translateX(-50%);background:#142c35;border:1px solid var(--accent);padding:12px;z-index:2;max-width:90vw;display:none;font-size:13px}.data-menu{display:none;position:absolute;top:62px;right:18px;background:#0a1b23;border:1px solid #31505a;padding:16px;z-index:3;width:min(360px,94vw);box-shadow:0 12px 35px #0009;font-size:13px;line-height:1.65}.data-menu.open{display:block}.data-menu p{margin:0 0 10px}.data-menu code{display:block;background:#050d13;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere}.data-menu button{margin-top:8px}body.cinema header,body.cinema footer{display:none}body.cinema #stage{min-height:100dvh}#exit{display:none;position:fixed;top:12px;right:12px;z-index:4;opacity:.65}body.cinema #exit{display:block}@media(max-width:700px){header{padding:12px}.controls{gap:5px}button,select{padding:7px 9px}footer{padding:8px 12px}}
 </style></head>
