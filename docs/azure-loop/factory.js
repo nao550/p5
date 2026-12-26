@@ -1,13 +1,15 @@
 /* AZURE LOOP — deterministic, mass-conserving material graph and p5.js renderer. */
 (function(root){
 'use strict';
-const W=1800,H=1040;
-const TYPES=[
+const W=2816,H=1536;
+const BANK=28, BANKS=2, SEAM=W/2;
+const BASE_TYPES=[
 ['SORT','選別','sort'],['POLISH','研磨','polish'],['SPLIT','分解','split'],['DRILL','穴あけ','drill'],['FUSION','合成','fusion'],['SCAN','検査','scan'],
 ['MELT','液化','melt'],['PUMP','送液','pump'],['FILTER','濾過','filter'],['MIX','撹拌','mix'],['CHILL','液冷','chill'],['CAST','固体化','cast'],
 ['TWIST','ねじり','twist'],['PRESS','圧縮','press'],['EDM','放電加工','edm'],['LASER','レーザー','laser'],['SCAN','検査','scan'],['REFORM','球体再生','reform'],
 ['SORT','選別','sort'],['MAGNET','磁力搬送','magnet'],['BRUSH','表面研磨','brush'],['CENTRIFUGE','遠心処理','centrifuge'],['COOL','固体冷却','cool'],['RESET','再生','reform'],
 ['INSPECT','分光選別','scan'],['GRIND','破砕研磨','grind'],['BYPASS','流量調整','pump'],['ANNEAL','焼鈍','anneal']];
+const TYPES=Array.from({length:BANKS},()=>BASE_TYPES).flat();
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
 function material(mass=1,form='sphere',temp=22){return {mass,form,temp,grade:0.5};}
@@ -16,7 +18,8 @@ const outputForm={drill:'drilled',melt:'liquid',cast:'sphere',twist:'twisted',pr
 // Discrete routing cells keep parallel belts apart and only permit perpendicular crossings.
 const CELL=24, COLS=Math.floor(W/CELL), ROWS=Math.floor(H/CELL), DIR=[[1,0],[0,1],[-1,0],[0,-1]];
 const flat=(x,y)=>y*COLS+x, coords=i=>[i%COLS,Math.floor(i/COLS)], axis=d=>d%2?2:1;
-const connections=Array.from({length:24},(_,i)=>[i,(i+1)%24,i>=6&&i<11?'pipe':'belt']).concat([[0,24,'belt'],[24,1,'belt'],[2,25,'belt'],[25,4,'belt'],[7,26,'pipe'],[26,9,'pipe'],[12,27,'belt'],[27,16,'belt']]);
+const baseConnections=Array.from({length:24},(_,i)=>[i,(i+1)%24,i>=6&&i<11?'pipe':'belt']).concat([[0,24,'belt'],[24,1,'belt'],[2,25,'belt'],[25,4,'belt'],[7,26,'pipe'],[26,9,'pipe'],[12,27,'belt'],[27,16,'belt']]);
+const connections=Array.from({length:BANKS},(_,bank)=>baseConnections.map(([a,b,kind])=>[a+bank*BANK,a===23?((bank+1)%BANKS)*BANK:b+bank*BANK,kind])).flat();
 class Heap{
  constructor(){this.a=[];}
  push(s,f){const a=this.a;let i=a.length;a.push([s,f]);while(i){const p=(i-1)>>1;if(a[p][1]<=f)break;a[i]=a[p];i=p;}a[i]=[s,f];}
@@ -24,15 +27,15 @@ class Heap{
  get length(){return this.a.length;}
 }
 function overlaps(a,b,pad){return Math.abs(a.x-b.x)<(a.w+b.w)/2+pad&&Math.abs(a.y-b.y)<(a.h+b.h)/2+pad;}
-function scatter(r){
+function scatterBank(r,bank){
  // Unequal strips are subdivided independently into irregular compartments.
  // IDs are shuffled before assignment, so process order has no spatial bias.
- const ids=TYPES.map((_,i)=>i);for(let i=ids.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
- const rows=[4,4,5,5,5,5];for(let i=rows.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[rows[i],rows[j]]=[rows[j],rows[i]];}
+ const ids=BASE_TYPES.map((_,i)=>i);for(let i=ids.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
+ const rows=[5,5,6,6,6];for(let i=rows.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[rows[i],rows[j]]=[rows[j],rows[i]];}
  const widths=rows.map(()=>.85+r()*.3), total=widths.reduce((a,b)=>a+b,0);
- const placed=[];let left=40;
+ const placed=[];let left=bank*SEAM+48;
  for(let c=0;c<rows.length;c++){
-  const sw=(W-80)*widths[c]/total;
+  const sw=(SEAM-96)*widths[c]/total;
   const heights=Array.from({length:rows[c]},()=>.86+r()*.28),sum=heights.reduce((a,b)=>a+b,0);let top=40;
   for(let k=0;k<rows[c];k++){
    const sh=(H-80)*heights[k]/sum, id=ids.pop(),f=r();
@@ -55,9 +58,21 @@ function scatter(r){
  }
  // Local pair exchanges introduce intentional cross-overs and changes of direction.
  for(let k=0;k<5;k++){const i=1+Math.floor(r()*22);[cycle[i],cycle[i+1]]=[cycle[i+1],cycle[i]];}
+ // Rotate the cycle so both inter-bank transfer endpoints face the middle.
+ // Both return legs are real conveyors and materials traverse both banks.
+ let best=Infinity,cut=0;
+ for(let i=0;i<cycle.length;i++){
+  const a=cycle[i],b=cycle[(i+23)%24];
+  const score=Math.abs(a.x-SEAM)+Math.abs(b.x-SEAM)+.25*Math.abs(a.y-b.y);
+  if(score<best){best=score;cut=i;}
+ }
+ cycle.push(...cycle.splice(0,cut));
  const branches=[[0,1],[2,4],[7,9],[12,16]];
  for(const [a,b] of branches){aux.sort((m,n)=>dist(m,cycle[a])+dist(m,cycle[b])-dist(n,cycle[a])-dist(n,cycle[b]));cycle.push(aux.shift());}
- return cycle.map((n,id)=>({...n,id}));
+ return cycle.map((n,id)=>({...n,id:id+bank*BANK}));
+}
+function scatter(r){
+ const a=scatterBank(r,0),b=scatterBank(r,1);return a&&b?a.concat(b):null;
 }
 function routePlant(nodes){
  const count=COLS*ROWS, block=new Int16Array(count).fill(-1), occ=new Uint8Array(count), reserved=new Int16Array(count).fill(-1);
@@ -94,6 +109,8 @@ function routePlant(nodes){
     if(occ[i]&&nd!==d)continue; // no turn on an overpass
     const nx=x+DIR[nd][0],ny=y+DIR[nd][1];
     if(nx<1||nx>=COLS-1||ny<1||ny>=ROWS-1)continue;
+    const bank=Math.floor(from/BANK);
+    if(bank===Math.floor(to/BANK)&&((bank===0&&nx*CELL>SEAM-12)||(bank===1&&nx*CELL<SEAM+12)))continue;
     const j=flat(nx,ny);
     if(block[j]!==-1)continue;
 
@@ -149,14 +166,14 @@ class Factory{
   }
   // Seed every stage with appropriate state, including a pair of split fragments.
   for(const e of this.edges){
-   if(e.from===2||e.from===25||e.from===3)continue;
+   const local=e.from%BANK;
+   if(local===2||local===25||local===3)continue;
    for(let j=0;j<Math.max(1,Math.ceil(e.length/380));j++){
-    const f=e.kind==='pipe'?'liquid':e.from===12?'twisted':e.from===13?'flat':e.from===14?'etched':e.from===15?'cut':'sphere';
+    const f=e.kind==='pipe'?'liquid':local===12?'twisted':local===13?'flat':local===14?'etched':local===15?'cut':'sphere';
     this.send(e,{...material(1,f,f==='liquid'?78:22),grade:this.r()},.08+(j+this.r()*.55)/Math.max(1,Math.ceil(e.length/380))*.84);
    }
   }
-  this.send(this.nodes[2].out[0],material(.5,'fragment'),.42);
-  this.send(this.nodes[2].out[1],material(.5,'fragment'),.35);
+  for(let bank=0;bank<BANKS;bank++){const splitter=this.nodes[bank*BANK+2];this.send(splitter.out[0],material(.5,'fragment'),.42);this.send(splitter.out[1],material(.5,'fragment'),.35);}
   for(const e of this.edges.filter(e=>e.kind==='pipe'&&e.length>180)){this.send(e,material(1,'liquid',78),.12);}
   this.totalMass=this.mass();
  }
@@ -165,7 +182,7 @@ class Factory{
   const pts=[[a.x,a.y],...(via|| (Math.abs(a.y-b.y)>80?[[a.x,b.y]]:[[b.x,a.y]])),[b.x,b.y]];
   const clean=pts.filter((p,i)=>!i||p[0]!==pts[i-1][0]||p[1]!==pts[i-1][1]);
   let length=0;const lengths=clean.slice(1).map((p,i)=>{const l=Math.hypot(p[0]-clean[i][0],p[1]-clean[i][1]);length+=l;return l;});
-  const e={id:this.edges.length,from,to,kind,pts:clean,length,lengths,speed:kind==='pipe'?145:110,under:[]}; this.edges.push(e);a.out.push(e);return e;
+  const e={id:this.edges.length,from,to,kind,pts:clean,length,lengths,speed:kind==='pipe'?175:145,under:[]}; this.edges.push(e);a.out.push(e);return e;
  }
  send(e,m,p=0){this.packets.push({e,m,d:p*e.length});}
  mass(){return this.packets.reduce((s,p)=>s+p.m.mass,0)+this.nodes.reduce((s,n)=>s+n.queue.reduce((a,m)=>a+m.mass,0)+(n.job?n.job.inputs.reduce((a,m)=>a+m.mass,0):0),0);}
@@ -195,7 +212,7 @@ class Factory{
   if(n.type==='cast')m.temp=40;
   if(n.type==='edm'||n.type==='anneal')m.temp+=12;
   if(n.type==='reform'){m.temp=22;m.grade=this.r();}
-  if(n.id===23)this.cycles++;
+  if(n.id===BANK*(BANKS-1)+23)this.cycles++;
   const e=n.out.length>1?n.out[n.type==='sort'?(m.grade>=.5?1:0):n.done%2]:n.out[0];this.send(e,m);
  }
 }
@@ -262,7 +279,7 @@ function tracks(t){
   }
   ctx.strokeStyle=pipe?'#6ac9ed77':'#465d70';ctx.lineWidth=1.5;ctx.stroke();
  }
- for(const p of sim.packets){const [x,y,a]=point(p.e,p.d);if(!obscured(p.e,x,y))item(p.m,x,y,p.e.kind==='pipe'?5:6.5,a);}
+ for(const p of sim.packets){const [x,y,a]=point(p.e,p.d);if(!obscured(p.e,x,y))item(p.m,x,y,p.e.kind==='pipe'?6.5:9.5,a);}
 }
 function gear(x,y,r,a){ctx.save();ctx.translate(x,y);ctx.rotate(a);for(let i=0;i<12;i++){ctx.rotate(Math.PI/6);rect(-2,-r-3,4,6,'#61727d','#27333c',1);}circle(0,0,r,'#354653','#8b9ba6');circle(0,0,r*.72,'#18232e','#637783');circle(0,0,r*.24,'#7e919e','#13212c');ctx.restore();}
 function piston(x,y,len){rect(x-9,y,18,18,'#354852','#82929d',2);rect(x-4,y+10,8,len,'#a3b5bf','#435461',1);rect(x-15,y+len+7,30,7,'#667783','#a5b6c0',2);}
@@ -315,7 +332,7 @@ function machine(n,t){
  ctx.restore();
 }
 function reset(){seed=(Math.random()*4294967296)>>>0;sim=new Factory(seed);makeFloor();zoom=1;panX=panY=0;lastStats=0;updateStats();}
-function updateStats(){if(!sim)return;$('processed').textContent=sim.processed;$('mass').textContent=sim.mass().toFixed(1);$('active').textContent=sim.nodes.filter(n=>n.job).length+'/28';$('status').textContent=paused?'Ⅱ PAUSED':'● ONLINE';}
+function updateStats(){if(!sim)return;$('machines').textContent=sim.nodes.length;$('processed').textContent=sim.processed;$('mass').textContent=sim.mass().toFixed(1);$('active').textContent=sim.nodes.filter(n=>n.job).length+'/'+sim.nodes.length;$('status').textContent=paused?'Ⅱ PAUSED':'● ONLINE';}
 function fit(){zoom=1;panX=panY=0;}
 function zoomAt(mult,x=width/2,y=height/2){const z=clamp(zoom*mult,1,4);const ratio=z/zoom;panX=(panX+width/2-x)*ratio+x-width/2;panY=(panY+height/2-y)*ratio+y-height/2;zoom=z;if(z===1)fit();}
 function immersion(on){document.body.classList.toggle('immersive',on);resizePlant();}
@@ -324,7 +341,9 @@ function togglePause(){paused=!paused;$('pause').textContent=paused?'再開':'�
 function resizePlant(){if(typeof resizeCanvas==='function'&&ctx){resizeCanvas(Math.max(1,$('plant').clientWidth),Math.max(1,$('plant').clientHeight));}}
 root.setup=function(){
  const canvas=createCanvas($('plant').clientWidth,$('plant').clientHeight);canvas.parent('plant');pixelDensity(1);frameRate(60);ctx=drawingContext;ballSprite=sprite();sim=new Factory(seed);makeFloor();
- paused=matchMedia('(prefers-reduced-motion: reduce)').matches;if(paused){paused=false;togglePause();}
+ // This is an explicitly animated artwork: start running even if reduced-motion is set.
+ // Pause remains available immediately via the button and Space.
+ paused=false;
  $('pause').onclick=togglePause;$('speed').onchange=e=>speed=Number(e.target.value);$('regen').onclick=reset;$('minus').onclick=()=>zoomAt(1/1.3);$('plus').onclick=()=>zoomAt(1.3);$('fit').onclick=fit;$('view').onclick=()=>immersion(true);$('exit').onclick=()=>immersion(false);$('full').onclick=fullscreenToggle;
  document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'全画面終了':'全画面';resizePlant();});
  const el=$('plant');el.addEventListener('wheel',e=>{e.preventDefault();let r=el.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.001),e.clientX-r.left,e.clientY-r.top);},{passive:false});
@@ -337,7 +356,7 @@ root.setup=function(){
 root.windowResized=resizePlant;
 root.draw=function(){
  if(!sim)return;
- if(!paused){let dt=Math.min(deltaTime/1000,.06)*speed;while(dt>0){const step=Math.min(dt,.025);sim.step(step);dt-=step;}}
+ if(!paused){let dt=Math.min(deltaTime/1000,.20)*speed;while(dt>0){const step=Math.min(dt,.025);sim.step(step);dt-=step;}}
  scaleFit=Math.min(width/W,height/H);let s=scaleFit*zoom;
  // Prevent the zoomed world from being dragged completely offscreen.
  panX=clamp(panX,-Math.max(0,(W*s-width)/2),Math.max(0,(W*s-width)/2));panY=clamp(panY,-Math.max(0,(H*s-height)/2),Math.max(0,(H*s-height)/2));
