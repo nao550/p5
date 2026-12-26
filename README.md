@@ -28,7 +28,7 @@ Original retro-SF analog instrument panel, adapted from NEXUS's layout and telem
 
 ## AZURE LOOP // 蒼の循環
 
-A closed material-cycle factory with 28 procedurally arranged machines, branching conveyors and liquid pipes. Materials retain mass, form, temperature and grade. Splitters produce two half-mass fragments; fusion waits for two fragments. Liquid is pumped, filtered and cast before solid machining and regeneration. The controls include pause, speed, layout regeneration, zoom, pan, immersive and fullscreen modes. No external services are needed.
+A closed material-cycle factory with 28 procedurally scattered and individually sized machines, branching conveyors and liquid pipes. Every seed shuffles the physical process order, generates irregular equipment compartments, and calculates orthogonal maze routes around unrelated casings. Separate ports, lane reservations and grade-separated crossings keep carriers distinct. Materials travel in all four directions. Materials retain mass, form, temperature and grade. Splitters produce two half-mass fragments; fusion waits for two fragments. Liquid is pumped, filtered and cast before solid machining and regeneration. The controls include pause, speed, layout regeneration, zoom, pan, immersive and fullscreen modes. No external services are needed.
 
 - `window.AZURE.stats()`: simulation mass, processed count, cycles, seed and machine count.
 - Keyboard: Space pause, R regenerate, H immersive, F fullscreen, Escape exit immersive.

@@ -1,7 +1,7 @@
 /* AZURE LOOP — deterministic, mass-conserving material graph and p5.js renderer. */
 (function(root){
 'use strict';
-const W=1600,H=950;
+const W=1800,H=1040;
 const TYPES=[
 ['SORT','選別','sort'],['POLISH','研磨','polish'],['SPLIT','分解','split'],['DRILL','穴あけ','drill'],['FUSION','合成','fusion'],['SCAN','検査','scan'],
 ['MELT','液化','melt'],['PUMP','送液','pump'],['FILTER','濾過','filter'],['MIX','撹拌','mix'],['CHILL','液冷','chill'],['CAST','固体化','cast'],
@@ -12,30 +12,147 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
 function material(mass=1,form='sphere',temp=22){return {mass,form,temp,grade:0.5};}
 const outputForm={drill:'drilled',melt:'liquid',cast:'sphere',twist:'twisted',press:'flat',edm:'etched',laser:'cut',reform:'sphere'};
+// The process graph stays invariant, but its spatial graph is rebuilt for every seed.
+// Discrete routing cells keep parallel belts apart and only permit perpendicular crossings.
+const CELL=24, COLS=Math.floor(W/CELL), ROWS=Math.floor(H/CELL), DIR=[[1,0],[0,1],[-1,0],[0,-1]];
+const flat=(x,y)=>y*COLS+x, coords=i=>[i%COLS,Math.floor(i/COLS)], axis=d=>d%2?2:1;
+const connections=Array.from({length:24},(_,i)=>[i,(i+1)%24,i>=6&&i<11?'pipe':'belt']).concat([[0,24,'belt'],[24,1,'belt'],[2,25,'belt'],[25,4,'belt'],[7,26,'pipe'],[26,9,'pipe'],[12,27,'belt'],[27,16,'belt']]);
+class Heap{
+ constructor(){this.a=[];}
+ push(s,f){const a=this.a;let i=a.length;a.push([s,f]);while(i){const p=(i-1)>>1;if(a[p][1]<=f)break;a[i]=a[p];i=p;}a[i]=[s,f];}
+ pop(){const a=this.a,top=a[0],last=a.pop();if(a.length){let i=0;while(i*2+1<a.length){let j=i*2+1;if(j+1<a.length&&a[j+1][1]<a[j][1])j++;if(a[j][1]>=last[1])break;a[i]=a[j];i=j;}a[i]=last;}return top;}
+ get length(){return this.a.length;}
+}
+function overlaps(a,b,pad){return Math.abs(a.x-b.x)<(a.w+b.w)/2+pad&&Math.abs(a.y-b.y)<(a.h+b.h)/2+pad;}
+function scatter(r){
+ // Unequal strips are subdivided independently into irregular compartments.
+ // IDs are shuffled before assignment, so process order has no spatial bias.
+ const ids=TYPES.map((_,i)=>i);for(let i=ids.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
+ const rows=[4,4,5,5,5,5];for(let i=rows.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[rows[i],rows[j]]=[rows[j],rows[i]];}
+ const widths=rows.map(()=>.85+r()*.3), total=widths.reduce((a,b)=>a+b,0);
+ const placed=[];let left=40;
+ for(let c=0;c<rows.length;c++){
+  const sw=(W-80)*widths[c]/total;
+  const heights=Array.from({length:rows[c]},()=>.86+r()*.28),sum=heights.reduce((a,b)=>a+b,0);let top=40;
+  for(let k=0;k<rows[c];k++){
+   const sh=(H-80)*heights[k]/sum, id=ids.pop(),f=r();
+   const w=Math.round(Math.min(sw-70,94+102*f+r()*14)),h=Math.round(Math.min(sh-62,76+72*f+r()*12));
+   const x=CELL*Math.round((left+sw/2+(r()-.5)*Math.max(0,sw-w-85))/CELL);
+   const y=CELL*Math.round((top+sh/2+(r()-.5)*Math.max(0,sh-h-72))/CELL);
+   placed.push({id,x,y,w,h});top+=sh;
+  }left+=sw;
+ }
+ if(placed.some((n,i)=>placed.slice(0,i).some(m=>overlaps(n,m,39))))return null;
+ // Form a randomized local circuit rather than jumping across the whole floor at every stage.
+ const shuffle=placed.slice();for(let i=shuffle.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[shuffle[i],shuffle[j]]=[shuffle[j],shuffle[i]];}
+ const aux=shuffle.splice(0,4),cycle=[shuffle.pop()];
+ const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+ while(shuffle.length){const tail=cycle.at(-1);shuffle.sort((a,b)=>dist(a,tail)-dist(b,tail));cycle.push(shuffle.splice(r()<.76?0:Math.min(1,shuffle.length-1),1)[0]);}
+ for(let pass=0;pass<4;pass++)for(let i=0;i<cycle.length-2;i++)for(let j=i+2;j<cycle.length;j++){
+  if(i===0&&j===cycle.length-1)continue;
+  const a=cycle[i],b=cycle[i+1],c=cycle[j],d=cycle[(j+1)%cycle.length];
+  if(dist(a,b)+dist(c,d)>dist(a,c)+dist(b,d)+100)cycle.splice(i+1,j-i,...cycle.slice(i+1,j+1).reverse());
+ }
+ // Local pair exchanges introduce intentional cross-overs and changes of direction.
+ for(let k=0;k<5;k++){const i=1+Math.floor(r()*22);[cycle[i],cycle[i+1]]=[cycle[i+1],cycle[i]];}
+ const branches=[[0,1],[2,4],[7,9],[12,16]];
+ for(const [a,b] of branches){aux.sort((m,n)=>dist(m,cycle[a])+dist(m,cycle[b])-dist(n,cycle[a])-dist(n,cycle[b]));cycle.push(aux.shift());}
+ return cycle.map((n,id)=>({...n,id}));
+}
+function routePlant(nodes){
+ const count=COLS*ROWS, block=new Int16Array(count).fill(-1), occ=new Uint8Array(count), reserved=new Int16Array(count).fill(-1);
+ for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++){
+  const n=nodes.find(n=>Math.abs(x*CELL-n.x)<=n.w/2+13&&Math.abs(y*CELL-n.y)<=n.h/2+17);
+  if(n)block[flat(x,y)]=n.id;
+ }
+ const ports=nodes.map(n=>DIR.map(([dx,dy],d)=>{
+  let x=n.x/CELL,y=n.y/CELL;
+  do{x+=dx;y+=dy;}while(x>0&&x<COLS-1&&y>0&&y<ROWS-1&&block[flat(x,y)]===n.id);
+  if(x<1||x>=COLS-1||y<1||y>=ROWS-1||block[flat(x,y)]!==-1)return null;
+  const i=flat(x,y);
+  if(reserved[i]!==-1){return null;}
+  reserved[i]=n.id;return {i,d,used:false};
+ }).filter(Boolean));
+ if(ports.some((p,i)=>p.length<connections.filter(c=>c[0]===i||c[1]===i).length))return null;
+ const routes=[];
+ // Route the most constrained (longest) legs first, then restore logical ordering.
+ const order=connections.map((c,id)=>({c,id,dist:Math.abs(nodes[c[0]].x-nodes[c[1]].x)+Math.abs(nodes[c[0]].y-nodes[c[1]].y)})).sort((a,b)=>b.dist-a.dist);
+ for(const {c:[from,to,kind],id} of order){
+  const starts=ports[from].filter(p=>!p.used&&!occ[p.i]), goals=ports[to].filter(p=>!p.used&&!occ[p.i]);
+  if(!starts.length||!goals.length)return null;
+  const goalMap=new Map(goals.map(p=>[p.i,p])), sourceMap=new Map(starts.map(p=>[p.i,p]));
+  const cost=new Float64Array(count*4).fill(Infinity), prev=new Int32Array(count*4).fill(-1), heap=new Heap();
+  const heuristic=i=>{const [x,y]=coords(i);return Math.min(...goals.map(p=>{const [gx,gy]=coords(p.i);return Math.abs(x-gx)+Math.abs(y-gy);}));};
+  for(const p of starts){const s=p.i*4+p.d;cost[s]=0;heap.push(s,heuristic(p.i));}
+  let final=-1;
+  while(heap.length){
+   const [s,f]=heap.pop(),i=s>>2,d=s%4,[x,y]=coords(i);
+   if(f>cost[s]+heuristic(i)+.0001)continue;
+   if(goalMap.has(i)){final=s;break;}
+   for(let nd=0;nd<4;nd++){
+    if(nd===(d+2)%4)continue;
+    if(occ[i]&&nd!==d)continue; // no turn on an overpass
+    const nx=x+DIR[nd][0],ny=y+DIR[nd][1];
+    if(nx<1||nx>=COLS-1||ny<1||ny>=ROWS-1)continue;
+    const j=flat(nx,ny);
+    if(block[j]!==-1)continue;
+
+    if(occ[j]&&(occ[j]&axis(nd)))continue;
+    const ns=j*4+nd, g=cost[s]+1+(nd===d?0:2.3)+(occ[j]?3.5:0)+(reserved[j]!==-1&&!goalMap.has(j)?2:0);
+    if(g>=cost[ns])continue;cost[ns]=g;prev[ns]=s;heap.push(ns,g+heuristic(j));
+   }
+  }
+  if(final<0)return null;
+  const cells=[];for(let s=final;s>=0;s=prev[s])cells.push(s>>2);cells.reverse();
+  const start=sourceMap.get(cells[0]),end=goalMap.get(cells.at(-1));if(!start||!end)return null;
+  start.used=end.used=true;
+  // Reserve a straight axis or both axes at corners. Crossings are then explicit.
+  for(let k=0;k<cells.length;k++){
+   const i=cells[k], [x,y]=coords(i);let mask=0;
+   for(const adj of [cells[k-1],cells[k+1]])if(adj!==undefined){const [ax,ay]=coords(adj);mask|=x===ax?2:1;}
+   if(k===0||k===cells.length-1)mask=3;
+   occ[i]|=mask;
+  }
+  let pts=[[nodes[from].x,nodes[from].y],...cells.map(i=>coords(i).map(v=>v*CELL)),[nodes[to].x,nodes[to].y]];
+  pts=pts.filter((p,k)=>!k||p[0]!==pts[k-1][0]||p[1]!==pts[k-1][1]);
+  // Simplify only continuing straight segments, retaining reversals.
+  pts=pts.filter((p,k)=>{if(k===0||k===pts.length-1)return true;const a=pts[k-1],b=pts[k+1];return (p[0]-a[0])*(b[0]-p[0])+(p[1]-a[1])*(b[1]-p[1])<=0;});
+  routes[id]={from,to,kind,pts};
+ }
+ return routes;
+}
+function generatePlant(r){
+ for(let attempt=0;attempt<90;attempt++){const nodes=scatter(r);if(!nodes)continue;const routes=routePlant(nodes);if(routes)return {nodes,routes,attempt:attempt+1};}
+ throw Error('Unable to generate isolated maze routes');
+}
 class Factory{
  constructor(seed=42){
   this.seed=seed;this.r=rng(seed);this.time=0;this.processed=0;this.cycles=0;this.nodes=[];this.edges=[];this.packets=[];
-  TYPES.forEach((type,id)=>{let row=Math.floor(id/6),col=id%6;if(row%2)col=5-col;
-   const extra=[[1000,233],[510,233],[780,463],[790,693]][id-24];
-   const x=extra?extra[0]+(this.r()-.5)*28:190+col*244+(this.r()-.5)*34;
-   const y=extra?extra[1]:120+row*230+(this.r()-.5)*22;
-   const w=extra?116: type[2]==='melt'||type[2]==='fusion'||type[2]==='cast'?174:132+Math.round(this.r()*26);
-   const h=extra?74:108+Math.round(this.r()*16);
-   this.nodes.push({id,name:type[0],jp:type[1],type:type[2],x,y,w,h,queue:[],job:null,done:0,phase:this.r()*6.28,duration:1.35+this.r()*1.15,out:[]});
+  const layout=generatePlant(this.r);this.layoutAttempts=layout.attempt;
+  TYPES.forEach((type,id)=>{
+   const {x,y,w,h}=layout.nodes[id];
+   this.nodes.push({id,name:type[0],jp:type[1],type:type[2],x,y,w,h,queue:[],job:null,done:0,phase:this.r()*6.28,duration:1.25+this.r()*.55,out:[]});
   });
-  for(let i=0;i<23;i++)this.link(i,i+1,i>=6&&i<11?'pipe':'belt');
-  this.link(23,0,'belt',[[55,this.nodes[23].y],[55,this.nodes[0].y]]);
-  // Branches use separate ports and lanes. Overlapping routes are grade-separated.
-  this.branch(0,24,1,185,271,'belt');
-  this.branch(2,25,4,205,273,'belt');
-  this.branch(7,26,9,416,502,'pipe');
-  this.branch(12,27,16,648,733,'belt');
+  for(const r of layout.routes)this.link(r.from,r.to,r.kind,r.pts.slice(1,-1));
+  // Precompute grade-separated crossings; later links are the upper deck.
+  this.crossings=[];
+  for(let j=0;j<this.edges.length;j++)for(let k=0;k<j;k++){
+   const e=this.edges[j],f=this.edges[k];
+   for(let u=0;u<e.pts.length-1;u++)for(let v=0;v<f.pts.length-1;v++){
+    const a=e.pts[u],b=e.pts[u+1],c=f.pts[v],d=f.pts[v+1],vert=a[0]===b[0];
+    if(vert===(c[0]===d[0]))continue;
+    const x=vert?a[0]:c[0],y=vert?c[1]:a[1],inside=(q,r,s)=>q>Math.min(r,s)+10&&q<Math.max(r,s)-10;
+    if(inside(x,vert?c[0]:a[0],vert?d[0]:b[0])&&inside(y,vert?a[1]:c[1],vert?b[1]:d[1])){
+     const crossing={x,y,vert,upper:e.id,lower:f.id};this.crossings.push(crossing);f.under.push(crossing);
+    }
+   }
+  }
   // Seed every stage with appropriate state, including a pair of split fragments.
   for(const e of this.edges){
    if(e.from===2||e.from===25||e.from===3)continue;
-   for(let j=0;j<(e.length>500?2:1);j++){
+   for(let j=0;j<Math.max(1,Math.ceil(e.length/380));j++){
     const f=e.kind==='pipe'?'liquid':e.from===12?'twisted':e.from===13?'flat':e.from===14?'etched':e.from===15?'cut':'sphere';
-    this.send(e,{...material(1,f,f==='liquid'?78:22),grade:this.r()},.15+this.r()*.65);
+    this.send(e,{...material(1,f,f==='liquid'?78:22),grade:this.r()},.08+(j+this.r()*.55)/Math.max(1,Math.ceil(e.length/380))*.84);
    }
   }
   this.send(this.nodes[2].out[0],material(.5,'fragment'),.42);
@@ -48,12 +165,7 @@ class Factory{
   const pts=[[a.x,a.y],...(via|| (Math.abs(a.y-b.y)>80?[[a.x,b.y]]:[[b.x,a.y]])),[b.x,b.y]];
   const clean=pts.filter((p,i)=>!i||p[0]!==pts[i-1][0]||p[1]!==pts[i-1][1]);
   let length=0;const lengths=clean.slice(1).map((p,i)=>{const l=Math.hypot(p[0]-clean[i][0],p[1]-clean[i][1]);length+=l;return l;});
-  const e={id:this.edges.length,from,to,kind,pts:clean,length,lengths,speed:kind==='pipe'?116:82}; this.edges.push(e);a.out.push(e);return e;
- }
- branch(a,m,b,lane1,lane2,kind){
-  const A=this.nodes[a],M=this.nodes[m],B=this.nodes[b];
-  this.link(a,m,kind,[[A.x,lane1],[M.x,lane1]]);
-  this.link(m,b,kind,[[M.x,lane2],[B.x,lane2]]);
+  const e={id:this.edges.length,from,to,kind,pts:clean,length,lengths,speed:kind==='pipe'?145:110,under:[]}; this.edges.push(e);a.out.push(e);return e;
  }
  send(e,m,p=0){this.packets.push({e,m,d:p*e.length});}
  mass(){return this.packets.reduce((s,p)=>s+p.m.mass,0)+this.nodes.reduce((s,n)=>s+n.queue.reduce((a,m)=>a+m.mass,0)+(n.job?n.job.inputs.reduce((a,m)=>a+m.mass,0):0),0);}
@@ -103,28 +215,29 @@ function path(e){ctx.beginPath();e.pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.mov
 function strokePath(e,w,color){path(e);ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();}
 function rails(e){
  const pipe=e.kind==='pipe';
- strokePath(e,pipe?25:31,'#03070b');strokePath(e,pipe?21:27,'#43515e');strokePath(e,pipe?17:23,'#18232d');
- strokePath(e,pipe?13:18,pipe?'#173f58':'#101820');
- if(pipe){strokePath(e,9,'#205574');strokePath(e,3,'#397c9f');}
- for(let d=22;d<e.length-20;d+=pipe?64:40){const [x,y,a]=point(e,d);ctx.save();ctx.translate(x,y);ctx.rotate(a);if(pipe){rect(-3,-12,6,24,'#273a48','#758795',1);line(-1,-10,-1,10,'#a3b5bd',.7);}else{line(0,-13,0,-10,'#97a4ae',2);line(0,10,0,13,'#97a4ae',2);}ctx.restore();}
+ strokePath(e,pipe?19:23,'#03070b');strokePath(e,pipe?16:20,'#4f6170');strokePath(e,pipe?13:17,'#18232d');
+ strokePath(e,pipe?10:13,pipe?'#164763':'#101820');
+ if(pipe){strokePath(e,6,'#24658a');strokePath(e,2,'#4386a7');}
+ for(let d=22;d<e.length-20;d+=pipe?72:56){const [x,y,a]=point(e,d);ctx.save();ctx.translate(x,y);ctx.rotate(a);if(pipe){rect(-2,-8,4,16,'#283e4d','#7798ad',1);line(-1,-7,-1,7,'#adbfca',.7);}else{line(0,-10,0,-7,'#8395a2',1.4);line(0,7,0,10,'#8395a2',1.4);}ctx.restore();}
+ // Direction markers are placed only on straight, visible carrier segments.
+ for(let d=106;d<e.length-65;d+=162){const [x,y,a]=point(e,d);const before=point(e,d-9),after=point(e,d+9);if(before[2]!==a||after[2]!==a)continue;ctx.save();ctx.translate(x,y);ctx.rotate(a);line(-4,-4,1,0,pipe?'#97d6ef':'#829ca9',1.2);line(1,0,-4,4,pipe?'#97d6ef':'#829ca9',1.2);ctx.restore();}
 }
 function makeFloor(){
  floor=document.createElement('canvas');floor.width=W;floor.height=H;const save=ctx;ctx=floor.getContext('2d');
  ctx.fillStyle='#0a1118';ctx.fillRect(0,0,W,H);
- for(let y=0;y<H;y+=32)for(let x=0;x<W;x+=32){rect(x,y,32,32,(x+y)%64?'#101922':'#111b24','#17232e',0);if(x%128===0&&y%128===0){circle(x+4,y+4,1.4,'#394751');}}
- rect(22,24,W-44,H-48,null,'#304251',14);rect(32,34,W-64,H-68,null,'#1c2d39',10);
- for(let i=0;i<4;i++){let y=120+i*230;rect(115,y-83,1430,166,'#121d25','#263644',8);for(let x=130;x<1540;x+=36){line(x,y-80,x+12,y-80,'#52616b',1);line(x,y+80,x+12,y+80,'#354651',1);}text(['01 / SEPARATION','02 / PHASE CONVERSION','03 / MACHINING','04 / RECONSTITUTION'][i],120,y-72,10,'#5b7486');}
- // All routes, including the upper grade at intersections, use continuous rails.
+ for(let y=0;y<H;y+=32)for(let x=0;x<W;x+=32){rect(x,y,32,32,(x+y)%64?'#101922':'#111b24','#17232e',0);if(x%128===0&&y%128===0)circle(x+4,y+4,1.4,'#394751');}
+ rect(12,12,W-24,H-24,null,'#304251',14);
+ rect(20,20,W-40,H-40,null,'#1c2d39',10);
+ // Irregular equipment pads replace the former horizontal production zones.
+ for(const n of sim.nodes){const x=n.x-n.w/2-10,y=n.y-n.h/2-10,w=n.w+20,h=n.h+33;rect(x,y,w,h,'#15212b','#31424d',6);for(let z=x+7;z<x+w-6;z+=12){line(z,y+4,z+5,y+4,'#586a76',.8);line(z,y+h-4,z+5,y+h-4,'#435461',.8);}}
  for(const e of sim.edges)rails(e);
- // Mark genuine crossings with dark raised sleeves on the later route.
- for(let j=0;j<sim.edges.length;j++){const e=sim.edges[j];for(let k=0;k<j;k++){const f=sim.edges[k];for(let u=0;u<e.pts.length-1;u++)for(let v=0;v<f.pts.length-1;v++){
- const a=e.pts[u],b=e.pts[u+1],c=f.pts[v],d=f.pts[v+1];if((a[0]===b[0])===(c[0]===d[0]))continue;
- const vert=a[0]===b[0],x=vert?a[0]:c[0],y=vert?c[1]:a[1];const within=(q,r,s)=>q>Math.min(r,s)+18&&q<Math.max(r,s)-18;
- if(within(x,vert?c[0]:a[0],vert?d[0]:b[0])&&within(y,vert?a[1]:c[1],vert?b[1]:d[1])){
- ctx.save();ctx.translate(x,y);if(vert)ctx.rotate(Math.PI/2);rect(-21,-18,42,36,'#050a10','#596b79',3);rect(-21,-12,42,24,e.kind==='pipe'?'#17425b':'#18242d','#778a99',3);line(-18,-8,18,-8,'#425865',1);line(-18,8,18,8,'#425865',1);ctx.restore();
+ for(const c of sim.crossings){
+  const e=sim.edges[c.upper];ctx.save();ctx.translate(c.x,c.y);if(c.vert)ctx.rotate(Math.PI/2);
+  rect(-15,-13,30,26,'#050a10','#607686',2);rect(-15,-9,30,18,e.kind==='pipe'?'#1b4d68':'#1a2935','#71899a',2);
+  line(-11,-7,11,-7,'#98aab5',1);line(-11,7,11,7,'#98aab5',1);
+  for(const x of [-11,11]){circle(x,-11,1.8,'#acb9c1');circle(x,11,1.8,'#acb9c1');}ctx.restore();
  }
- }}}
- text('AZURE / MATERIAL CIRCULATION',70,37,11,'#668799');text('SEED '+seed.toString(16).toUpperCase(),1520,37,10,'#668799','right');ctx.save();ctx.translate(36,475);ctx.rotate(-Math.PI/2);text('RECIRCULATION BUS',0,0,9,'#6c8394','center');ctx.restore();ctx=save;
+ text('AZURE / MATERIAL CIRCULATION',35,20,11,'#668799');text('SEED '+seed.toString(16).toUpperCase(),W-35,20,10,'#668799','right');ctx=save;
 }
 function sprite(){const c=document.createElement('canvas');c.width=c.height=64;let s=c.getContext('2d');let g=s.createRadialGradient(32,32,2,32,32,31);g.addColorStop(0,'#38aaff99');g.addColorStop(.5,'#1686ff44');g.addColorStop(1,'#1686ff00');s.fillStyle=g;s.fillRect(0,0,64,64);g=s.createRadialGradient(28,26,1,32,32,14);g.addColorStop(0,'#e9ffff');g.addColorStop(.23,'#9de6ff');g.addColorStop(.53,'#329eff');g.addColorStop(1,'#1049ad');s.fillStyle=g;s.beginPath();s.arc(32,32,14,0,Math.PI*2);s.fill();return c;}
 function orb(x,y,r=9){ctx.drawImage(ballSprite,x-r*2.29,y-r*2.29,r*4.58,r*4.58);}
@@ -137,9 +250,19 @@ function item(m,x,y,r=9,a=0){
  else {orb(0,0,size);if(m.form==='etched'||m.form==='drilled'){circle(0,0,size*.35,'#091a2b','#aff5ff');if(m.form==='etched')line(-size,0,size,0,'#b6e7ff',1);}else{rect(-size*.23,-size,size*.46,size*2,'#09131c','#77b9df',1);}}
  ctx.restore();
 }
+function obscured(e,x,y){return e.under.some(c=>Math.abs(c.x-x)<17&&Math.abs(c.y-y)<17);}
 function tracks(t){
- for(const e of sim.edges){const pipe=e.kind==='pipe',pitch=pipe?33:15,offset=(t*e.speed)%pitch;for(let d=offset+13;d<e.length-9;d+=pitch){let [x,y,a]=point(e,d);ctx.save();ctx.translate(x,y);ctx.rotate(a);if(pipe){line(-5,-3,5,-3,'#6ac9ed55',1.6);line(-3,3,3,3,'#7bd8f533',1);}else{line(0,-8,0,8,'#435363',1.7);line(2,-7,2,7,'#080e15',1);}ctx.restore();}}
- for(const p of sim.packets){let [x,y,a]=point(p.e,p.d);item(p.m,x,y,p.e.kind==='pipe'?6:8,a);}
+ // Batch animated slats rather than issuing a separate draw call per mark.
+ for(const pipe of [false,true]){
+  ctx.beginPath();for(const e of sim.edges){if((e.kind==='pipe')!==pipe)continue;const pitch=pipe?38:19,offset=(t*e.speed)%pitch;
+   for(let d=offset+13;d<e.length-9;d+=pitch){const [x,y,a]=point(e,d);if(obscured(e,x,y))continue;const c=Math.cos(a),s=Math.sin(a);
+    if(pipe){ctx.moveTo(x-c*4+s*2,y-s*4-c*2);ctx.lineTo(x+c*4+s*2,y+s*4-c*2);}
+    else{ctx.moveTo(x+s*5,y-c*5);ctx.lineTo(x-s*5,y+c*5);}
+   }
+  }
+  ctx.strokeStyle=pipe?'#6ac9ed77':'#465d70';ctx.lineWidth=1.5;ctx.stroke();
+ }
+ for(const p of sim.packets){const [x,y,a]=point(p.e,p.d);if(!obscured(p.e,x,y))item(p.m,x,y,p.e.kind==='pipe'?5:6.5,a);}
 }
 function gear(x,y,r,a){ctx.save();ctx.translate(x,y);ctx.rotate(a);for(let i=0;i<12;i++){ctx.rotate(Math.PI/6);rect(-2,-r-3,4,6,'#61727d','#27333c',1);}circle(0,0,r,'#354653','#8b9ba6');circle(0,0,r*.72,'#18232e','#637783');circle(0,0,r*.24,'#7e919e','#13212c');ctx.restore();}
 function piston(x,y,len){rect(x-9,y,18,18,'#354852','#82929d',2);rect(x-4,y+10,8,len,'#a3b5bf','#435461',1);rect(x-15,y+len+7,30,7,'#667783','#a5b6c0',2);}
@@ -157,7 +280,7 @@ function machine(n,t){
  for(const x of [-w/2+8,w/2-8])for(const y of [-h/2+8,h/2-8])screw(x,y);
  rect(-innerW/2,-innerH/2+1,innerW,innerH-7,'#09131d','#7a8993',5);
  ctx.save();ctx.beginPath();ctx.roundRect(-innerW/2+2,-innerH/2+3,innerW-4,innerH-11,4);ctx.clip();
- let s=Math.min(1,innerH/73);ctx.scale(s,s);
+ let s=Math.min(1.35,innerH/73,innerW/100);ctx.scale(s,s);
  for(let x=-70;x<72;x+=12)line(x,-45,x,45,'#15232d',.7);
  for(let y=-40;y<42;y+=12)line(-75,y,75,y,'#15232d',.7);
  switch(n.type){
