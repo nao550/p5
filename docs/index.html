@@ -1,33 +1,52 @@
 <!doctype html>
 <html lang="ja">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071017"><title>NEXUS — Telemetry HUD</title>
-<meta name="description" content="20種類のメーターが動くSF風テレメトリーHUD。p5.jsによるリアルタイムアニメーション、配色切替、ランダム配置、全画面表示。">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071017">
+<title>nao550 — p5.js Portfolio</title>
+<meta name="description" content="p5.jsで制作したジェネラティブアートやインタラクティブな作品のポートフォリオ。">
 <link rel="canonical" href="https://nao550.github.io/p5/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ja_JP">
-<meta property="og:site_name" content="NEXUS HUD">
-<meta property="og:title" content="NEXUS — Telemetry HUD">
-<meta property="og:description" content="20種類のメーターが動くSF風テレメトリーHUD。p5.jsによるリアルタイムアニメーション、配色切替、ランダム配置、全画面表示。">
+<meta property="og:site_name" content="nao550 / p5.js">
+<meta property="og:title" content="nao550 — p5.js Portfolio">
+<meta property="og:description" content="p5.jsで制作したジェネラティブアートやインタラクティブな作品のポートフォリオ。">
 <meta property="og:url" content="https://nao550.github.io/p5/">
 <meta property="og:image" content="https://nao550.github.io/p5/ogp.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="暗い背景に色とりどりのSF風メーター、レーダー、波形グラフが並ぶNEXUS HUD">
+<meta property="og:image:alt" content="ポートフォリオ収録作品 NEXUSのテレメトリーHUD">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="NEXUS — Telemetry HUD">
-<meta name="twitter:description" content="20種類のメーターが動くSF風テレメトリーHUD。p5.jsによるリアルタイムアニメーション、配色切替、ランダム配置、全画面表示。">
+<meta name="twitter:title" content="nao550 — p5.js Portfolio">
+<meta name="twitter:description" content="p5.jsで制作したジェネラティブアートやインタラクティブな作品のポートフォリオ。">
 <meta name="twitter:image" content="https://nao550.github.io/p5/ogp.jpg">
-<meta name="twitter:image:alt" content="色とりどりのSF風メーターが並ぶNEXUS HUD">
-
+<meta name="twitter:image:alt" content="ポートフォリオ収録作品 NEXUSのテレメトリーHUD">
 <style>
-*{box-sizing:border-box}html,body{margin:0;color:#a1d4db;background:#050d13;font-family:ui-monospace,"SFMono-Regular",Consolas,monospace}body{min-height:100dvh;display:flex;flex-direction:column;--accent:#69e6db}header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 21px;background:#08131b;border-bottom:1px solid #23434b;flex-wrap:wrap}h1{font-size:20px;letter-spacing:.22em;margin:0;color:#dbf6f6;font-weight:650}h1 span{color:var(--accent);font-size:11px;letter-spacing:.1em;display:block;margin-top:4px} .brand{display:flex;align-items:center;gap:12px}.mark{width:34px;height:34px;border:1px solid var(--accent);transform:rotate(45deg);display:grid;place-items:center;box-shadow:0 0 14px #53e9de44}.mark:before{content:"";width:17px;height:17px;border:1px solid var(--accent);border-radius:50%}.controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}button,select{color:#c6e7ec;background:#0b2029;border:1px solid #31505a;border-radius:3px;padding:9px 12px;font:inherit;font-size:12px;cursor:pointer;min-height:36px}button:hover,select:hover{border-color:var(--accent);color:#fff}button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button.active{border-color:var(--accent);color:var(--accent)}#stage{position:relative;width:100%;flex:1;min-height:350px;overflow:hidden}canvas{display:block}footer{display:flex;justify-content:space-between;gap:8px;padding:8px 20px;font-size:11px;letter-spacing:.06em;color:#729da5;border-top:1px solid #23434b;background:#08131b;flex-wrap:wrap}.status{color:var(--accent)}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);margin-right:7px}#error{padding:12px;color:#ffb3a1;display:none}#notice{position:fixed;bottom:45px;left:50%;transform:translateX(-50%);background:#142c35;border:1px solid var(--accent);padding:12px;z-index:2;max-width:90vw;display:none;font-size:13px}.data-menu{display:none;position:absolute;top:62px;right:18px;background:#0a1b23;border:1px solid #31505a;padding:16px;z-index:3;width:min(360px,94vw);box-shadow:0 12px 35px #0009;font-size:13px;line-height:1.65}.data-menu.open{display:block}.data-menu p{margin:0 0 10px}.data-menu code{display:block;background:#050d13;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere}.data-menu button{margin-top:8px}body.cinema header,body.cinema footer{display:none}body.cinema #stage{min-height:100dvh}#exit{display:none;position:fixed;top:12px;right:12px;z-index:4;opacity:.65}body.cinema #exit{display:block}@media(max-width:700px){header{padding:12px}.controls{gap:5px}button,select{padding:7px 9px}footer{padding:8px 12px}}
-</style></head>
-<body><header><div class="brand"><div class="mark" aria-hidden="true"></div><h1>NEXUS<span>TELEMETRY // VISUAL ENGINE</span></h1></div><div class="controls">
-<select id="palette" aria-label="配色"><option value="0">CYAN / VIOLET</option><option value="1">AMBER / RED</option><option value="2">MONO GREEN</option><option value="3">ICE BLUE</option><option value="4">MONO WHITE</option></select>
-<button id="shuffle">⟳ 再配置</button><button id="pause">Ⅱ 一時停止</button><button id="glow" class="active" aria-pressed="true">発光 ON</button><button id="data" aria-expanded="false">データ</button><button id="full">⛶ 全画面</button></div></header>
-<div id="stage" aria-label="20種類のアニメーションメーター"></div><div id="error" role="alert"></div><footer><span class="status" id="source"><span class="dot"></span> SIMULATION</span><span id="stats"></span><span id="clock"></span></footer>
-<button id="exit">× 全画面を終了</button><div id="notice" role="status"></div>
-<section id="dataMenu" class="data-menu"><p><b>外部JSONデータ</b></p><p>0〜1の値をメーターのIDで指定。未指定の計器はシミュレーションを継続します。</p><code>{"values":{"M01":0.74,"M02":0.32,"M03":0.9}}</code><button id="import">JSONを読み込む</button> <button id="resetData">シミュレーションに戻す</button> <button id="export">ID一覧を保存</button><input type="file" id="file" accept=".json,application/json" hidden></section>
-<script src="p5.min.js"></script><script src="hud.js"></script>
+:root{color-scheme:dark;--bg:#071017;--surface:#0d1a22;--border:#243b43;--text:#eff9f8;--muted:#a1b8c0;--accent:#72e8d7}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 85% -10%,#163a40 0,transparent 42%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN",Meiryo,sans-serif;line-height:1.65;min-height:100vh}
+a{color:inherit;text-decoration:none}a:focus-visible{outline:2px solid var(--accent);outline-offset:5px}
+.shell{max-width:1280px;width:calc(100% - 80px);margin:auto}
+header{border-bottom:1px solid var(--border)}.nav{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:20px}.identity{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:.04em}.logo{display:grid;place-items:center;width:35px;height:35px;border:1px solid var(--accent);font-family:monospace;color:var(--accent);font-size:13px;box-shadow:inset 0 0 14px #72e8d714}.navlinks{display:flex;gap:24px;align-items:center;color:var(--muted);font-size:14px}.navlinks a:hover{color:var(--accent)}
+.hero{padding:77px 0 65px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(220px,.6fr);gap:40px;align-items:end;border-bottom:1px solid var(--border)}.eyebrow{color:var(--accent);font:600 13px ui-monospace,monospace;letter-spacing:.14em;margin:0 0 18px}.hero h1{font-size:clamp(58px,8vw,112px);line-height:.97;letter-spacing:-.065em;margin:0;font-weight:650}.hero h1 span{color:var(--accent)}.hero p:last-child{color:var(--muted);font-size:16px;margin:0 0 6px;max-width:38ch;line-height:1.9}
+.works{padding:40px 0 72px}.sectionhead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:20px;gap:16px}.sectionhead h2{font-size:23px;font-weight:650;letter-spacing:-.025em;margin:0}.count{font:13px ui-monospace,monospace;color:var(--muted)}
+.project-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:24px}.project{min-width:0;display:grid;grid-template-columns:1fr;border:1px solid var(--border);background:var(--surface);border-radius:6px;overflow:hidden;transition:border-color .2s,transform .2s}.project:only-child{grid-column:1/-1;grid-template-columns:minmax(0,1.28fr) minmax(280px,.72fr)}.project:hover{border-color:#73e8d799;transform:translateY(-2px)}.thumb{display:block;position:relative;overflow:hidden;min-height:275px;aspect-ratio:1200/630;background:#050d13}.thumb img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .45s}.project:hover .thumb img{transform:scale(1.035)}.project-info{padding:clamp(24px,3.2vw,42px);display:flex;flex-direction:column;justify-content:center}.project-info h3{font-size:clamp(26px,3.5vw,42px);margin:0 0 10px;line-height:1.15;letter-spacing:-.035em}.project-info h3 span{display:block;font-size:17px;letter-spacing:0;color:var(--muted);font-weight:500;margin-top:7px}.project-info p{font-size:15px;color:var(--muted);line-height:1.8;margin:0 0 18px}.tags{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 24px}.tag{font:12px ui-monospace,monospace;color:var(--accent);padding:6px 8px;border:1px solid #31545a;border-radius:3px}.launch{font-size:15px;font-weight:650;color:#081817;background:var(--accent);align-self:start;padding:11px 20px;border-radius:3px}.project:hover .launch{background:#a4fff2}
+footer{border-top:1px solid var(--border);padding:23px 0;color:var(--muted);font:13px ui-monospace,monospace}.footer-content{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}footer a:hover{color:var(--accent)}
+@media(max-width:800px){.shell{width:calc(100% - 36px)}.hero{grid-template-columns:1fr;gap:20px;padding:49px 0 37px}.hero h1{font-size:clamp(55px,12vw,88px)}.navlinks{gap:13px}.project,.project:only-child{grid-template-columns:1fr}.thumb{min-height:0}.project-info{padding:25px}.works{padding:28px 0 50px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
+</style>
+</head>
+<body>
+<header><nav class="shell nav" aria-label="メインナビゲーション"><a class="identity" href="./"><span class="logo" aria-hidden="true">p5</span><span>nao550 / p5.js</span></a><div class="navlinks"><a href="#works">作品一覧</a><a href="https://github.com/nao550/p5">GitHub</a></div></nav></header>
+<main class="shell">
+<section class="hero"><div><p class="eyebrow">p5.js PORTFOLIO</p><h1>Creative<br>coding<span>.</span></h1></div><p>コードで描く、動きと光。p5.jsで制作したジェネラティブアートとインタラクティブな作品を公開しています。</p></section>
+<section class="works" id="works" aria-labelledby="works-title"><div class="sectionhead"><h2 id="works-title">作品一覧</h2><span class="count">1 PROJECT</span></div>
+<div class="project-grid">
+<!-- 新しい作品は project カードを追加し、件数を更新してください。 -->
+<a class="project" href="./nexus/"><div class="thumb"><img src="./nexus/ogp.jpg" alt="暗い画面にシアン、ブルー、ピンクの計器、レーダー、波形が並ぶNEXUS HUD" width="1200" height="630"></div><div class="project-info"><h3>NEXUS<span>Telemetry HUD</span></h3><p>20種類のメーターが独立して動くSF風の計器盤。配色、配置、発光を切り替えて、自分だけのHUDを楽しめます。</p><div class="tags"><span class="tag">Generative</span><span class="tag">Interactive</span><span class="tag">HUD</span></div><span class="launch">作品を開く</span></div></a>
+</div>
+</section>
+</main>
+<footer><div class="shell footer-content"><span>nao550 / Creative coding</span><a href="https://p5js.org/">Built with p5.js</a></div></footer>
 </body></html>

@@ -1,5 +1,12 @@
-# NEXUS // Telemetry HUD
+# p5.js Portfolio
 GitHub Pages: https://nao550.github.io/p5/
+
+## 作品
+- [NEXUS — Telemetry HUD](https://nao550.github.io/p5/nexus/)
+
+新規作品は `docs/<slug>/index.html` に配置し、`docs/index.html` の作品カードと件数を更新してください。共通のp5.js本体は `docs/p5.min.js`。作品ごとのOGP画像・メタタグは各ディレクトリに設定します。
+
+## NEXUS // Telemetry HUD
 
 Buildless p5.js application (p5.js 1.11.3 vendored). Serve docs/ with any HTTP server. For example, `cd docs && python3 -m http.server 8080`.
 
