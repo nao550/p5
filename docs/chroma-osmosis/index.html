@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090c16">
+<title>CHROMA OSMOSIS — 色彩の浸透</title>
+<meta name="description" content="8色の円がしずくを交換し、色彩の秩序が自律的に生まれるp5.jsジェネラティブアート。">
+<link rel="canonical" href="https://nao550.github.io/p5/chroma-osmosis/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="nao550 / p5.js">
+<meta property="og:title" content="CHROMA OSMOSIS — 色彩の浸透">
+<meta property="og:description" content="8色の円と円弧を旅するしずく。色彩が混ざり合い、自律的な模様を描く。">
+<meta property="og:url" content="https://nao550.github.io/p5/chroma-osmosis/">
+<meta property="og:image" content="https://nao550.github.io/p5/chroma-osmosis/ogp.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="暗い格子上に輝く8色の円と円弧を移動するしずく">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="CHROMA OSMOSIS — 色彩の浸透">
+<meta name="twitter:description" content="8色の円がしずくを交換する自律的な色彩のシミュレーション。">
+<meta name="twitter:image" content="https://nao550.github.io/p5/chroma-osmosis/ogp.jpg">
+<style>
+:root{color-scheme:dark;--bg:#090c16;--line:#252b3c;--fg:#eff2fa;--muted:#a0a8ba;--accent:#85e3ce}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;min-height:0}
+header{padding:19px clamp(18px,3.1vw,48px) 16px;display:flex;gap:20px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:clamp(23px,3.5vw,39px);font-weight:550;letter-spacing:.13em;line-height:1.1}
+h1 span{color:#b4bdd0}.subtitle{color:var(--muted);font-size:12px;margin:7px 0 0;letter-spacing:.10em}
+.palette{display:flex;gap:6px;align-items:center;flex-shrink:0}.palette span{width:12px;height:12px;border-radius:50%;box-shadow:0 0 10px currentColor;background:currentColor}
+#stage{flex:1;min-height:0;position:relative;overflow:hidden}canvas{display:block}
+footer{padding:12px clamp(18px,3.1vw,48px) 14px;border-top:1px solid var(--line);background:#0d111c;display:flex;flex-direction:column;gap:11px}
+.status{display:flex;gap:15px;align-items:center;flex-wrap:wrap;color:var(--muted);font:11px ui-monospace,monospace;letter-spacing:.025em}.status #seed{margin-left:auto}
+#distribution{display:flex;min-width:70px;max-width:220px;flex:1;height:5px;border-radius:4px;overflow:hidden;background:#202638;gap:1px}
+#distribution span{flex-basis:0;min-width:0}
+.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+button{border:1px solid #343e51;border-radius:5px;background:#161d2a;color:var(--fg);padding:8px 13px;font:500 12px system-ui;cursor:pointer;min-height:34px}button:hover{background:#263348;border-color:#7587a3}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+label{display:flex;gap:7px;align-items:center;white-space:nowrap;color:#c3ccde;font-size:12px;cursor:pointer}input{accent-color:var(--accent)}input[type=range]{width:104px;cursor:pointer}output{font:12px ui-monospace,monospace;min-width:37px;color:var(--accent)}.control-sep{height:22px;width:1px;background:var(--line)}
+#exit-immersive{position:fixed;right:14px;bottom:14px;z-index:2;opacity:.45}#exit-immersive:hover,#exit-immersive:focus-visible{opacity:1}.immersive header,.immersive footer{display:none}
+@media(max-width:650px){header{padding:13px 15px;gap:8px}h1{font-size:clamp(17px,4.6vw,28px);letter-spacing:.06em}.subtitle{font-size:10px}.palette{gap:3px}.palette span{width:7px;height:7px}footer{padding:10px 12px;gap:8px}.status{gap:8px;font-size:10px}.status #seed{margin-left:0}.controls{gap:7px}button{padding:6px 9px}.control-sep{display:none}input[type=range]{width:83px}#distribution{max-width:100px}}
+</style>
+<script defer src="../p5.min.js"></script>
+<script defer src="osmosis.js"></script>
+</head>
+<body>
+<header><div><h1>CHROMA <span>OSMOSIS</span></h1><p class="subtitle">色彩の浸透 — Eight colors in perpetual exchange</p></div>
+<div class="palette" aria-label="Eight-color palette"><span style="color:#ff526c"></span><span style="color:#ffab55"></span><span style="color:#f0da62"></span><span style="color:#75e69a"></span><span style="color:#4de4e0"></span><span style="color:#619bff"></span><span style="color:#a48aff"></span><span style="color:#ef86d3"></span></div></header>
+<main id="stage" aria-label="CHROMA OSMOSIS artwork"></main>
+<footer>
+<div class="status"><span id="node-count"></span><span id="active-count"></span><span id="arrival-count"></span><div id="distribution" role="img" aria-label="Color distribution"><span id="color-0" style="background:#ff526c"></span><span id="color-1" style="background:#ffab55"></span><span id="color-2" style="background:#f0da62"></span><span id="color-3" style="background:#75e69a"></span><span id="color-4" style="background:#4de4e0"></span><span id="color-5" style="background:#619bff"></span><span id="color-6" style="background:#a48aff"></span><span id="color-7" style="background:#ef86d3"></span></div><span id="seed"></span></div>
+<div class="controls"><label for="speed">Speed <input id="speed" type="range" min=".25" max="3" step=".25" value="1"><output id="speed-value" for="speed">1×</output></label><span class="control-sep"></span><label><input id="mutation" type="checkbox" checked> 突然変異</label><label><input id="grid" type="checkbox" checked> 格子</label><span class="control-sep"></span><button id="pause" aria-pressed="false" title="Space">Pause</button><button id="regenerate" title="R">Regenerate</button><button id="immersive" aria-pressed="false" title="H">Immersive</button><button id="fullscreen" title="F">Fullscreen</button></div>
+</footer>
+<button id="exit-immersive" hidden>Exit immersive</button>
+</body>
+</html>

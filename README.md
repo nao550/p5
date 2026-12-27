@@ -7,6 +7,8 @@ GitHub Pages: https://nao550.github.io/p5/
 
 - [AZURE LOOP — 蒼の循環](https://nao550.github.io/p5/azure-loop/)
 
+- [CHROMA OSMOSIS — 色彩の浸透](https://nao550.github.io/p5/chroma-osmosis/)
+
 新規作品は `docs/<slug>/index.html` に配置し、`docs/index.html` の作品カードと件数を更新してください。共通のp5.js本体は `docs/p5.min.js`。作品ごとのOGP画像・メタタグは各ディレクトリに設定します。
 
 ## NEXUS // Telemetry HUD
@@ -34,11 +36,19 @@ A closed material-cycle factory with 56 procedurally scattered and individually 
 - Keyboard: Space pause, R regenerate, H immersive, F fullscreen, Escape exit immersive.
 - Wheel zoom, drag pan; the whole plant fits by default.
 
+## CHROMA OSMOSIS // 色彩の浸透
+
+An asynchronous eight-color lattice. Each node emits a drop in its current color toward a randomly selected diagonal neighbor at independent intervals. Drops follow true circular arcs; on arrival, the destination takes a discrete circular-hue midpoint (ties randomized). There are eight logical colors, with visual blending during absorption. Diagonal movement naturally divides the grid into two interleaved neighborhoods. Optional rare mutation keeps colors circulating and avoids permanent uniformity. Controls: speed (0.25–3×), regeneration, mutation and grid toggles, pause, immersive and fullscreen.
+
+- `window.CHROMA.stats()`: exchange count, active drops, palette counts, simulation clock and seed.
+- Keyboard: Space pause, R regenerate, G grid, H immersive, F fullscreen.
+
 ## GitHub Pages
 Settings → Pages → Deploy from a branch → main /docs.
 
 ## Tests
-Run `node tests/hud.test.cjs && node tests/orrery.test.cjs && node tests/azure.test.cjs` from the repository root.
+Run `node tests/hud.test.cjs && node tests/orrery.test.cjs && node tests/azure.test.cjs && node tests/chroma.test.cjs` from the repository root.
 
 ## Third-party dependency
 p5.js 1.11.3 is distributed under LGPL-2.1; see `docs/p5-license.txt` and the [upstream source at v1.11.3](https://github.com/processing/p5.js/tree/v1.11.3). The bundled file is unmodified. You can replace it with another compatible build.
+
