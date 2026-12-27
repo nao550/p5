@@ -9,6 +9,8 @@ GitHub Pages: https://nao550.github.io/p5/
 
 - [CHROMA OSMOSIS — 色彩の浸透](https://nao550.github.io/p5/chroma-osmosis/)
 
+- [VOID ASSEMBLY — 終わりなき空洞](https://nao550.github.io/p5/void-assembly/)
+
 新規作品は `docs/<slug>/index.html` に配置し、`docs/index.html` の作品カードと件数を更新してください。共通のp5.js本体は `docs/p5.min.js`。作品ごとのOGP画像・メタタグは各ディレクトリに設定します。
 
 ## NEXUS // Telemetry HUD
@@ -43,12 +45,20 @@ An asynchronous eight-color lattice. Each node emits a drop in its current color
 - `window.CHROMA.stats()`: exchange count, active drops, palette counts, simulation clock and seed.
 - Keyboard: Space pause, R regenerate, G grid, H immersive, F fullscreen.
 
+## VOID ASSEMBLY // 終わりなき空洞
+
+A continuous WEBGL zoom into a nested, irregular stepped aperture. Exact rectangle partitioning produces non-overlapping destinations; asynchronous blocks rotate in three axes, move forward, and settle with a brief seam flash. Projected uncovered area drives arrival scheduling, targeting approximately 30–35% rather than a fixed-size hole. Coordinate rebasing and off-screen culling keep the simulation bounded without visible resets. Themes: MONOLITH, CYBER and CHROMATIC. Controls: speed (0.25–3×), pause, regeneration, immersive and fullscreen.
+
+- `window.VOID_ASSEMBLY.stats()`: seed, elapsed simulation time, progress, aperture fraction, active and assembled block counts.
+- Keyboard: Space pause, R regenerate, H immersive, F fullscreen.
+
 ## GitHub Pages
 Settings → Pages → Deploy from a branch → main /docs.
 
 ## Tests
-Run `node tests/hud.test.cjs && node tests/orrery.test.cjs && node tests/azure.test.cjs && node tests/chroma.test.cjs` from the repository root.
+Run `node tests/hud.test.cjs && node tests/orrery.test.cjs && node tests/azure.test.cjs && node tests/chroma.test.cjs && node tests/void.test.cjs` from the repository root.
 
 ## Third-party dependency
 p5.js 1.11.3 is distributed under LGPL-2.1; see `docs/p5-license.txt` and the [upstream source at v1.11.3](https://github.com/processing/p5.js/tree/v1.11.3). The bundled file is unmodified. You can replace it with another compatible build.
+
 
