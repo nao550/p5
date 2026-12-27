@@ -57,7 +57,7 @@ function partition(outer,inner,random,scale){
 function visible(r,z){
   return Math.max(0,Math.min(.5,(r.x+r.w)*z)-Math.max(-.5,r.x*z))*Math.max(0,Math.min(.5,(r.y+r.h)*z)-Math.max(-.5,r.y*z));
 }
-const TARGET=.325, RATE=.115, RATIO=.63;
+const TARGET=.328, RATE=.115, RATIO=.63;
 class Assembly{
   constructor(seed){
     this.seed=seed>>>0;this.random=rng(this.seed);this.time=0;this.zoom=1;this.travel=0;this.tiles=[];this.assembled=0;this.level=0;this.scale=1;
@@ -86,11 +86,13 @@ class Assembly{
     for(const t of this.tiles)if(t.state==='flight'&&this.time-t.started>=t.duration){t.state='fixed';t.landed=this.time;this.assembled++;}
     this.tiles=this.tiles.filter(t=>visible(t,this.zoom)>1e-12);
     while(this.scale*this.zoom>.19)this.addRing(false);
-    const future=this.zoom*Math.exp(RATE*1.05);
+    const future=this.zoom*Math.exp(RATE*.95);
     let missing=this.hole(future,true);
     const waiting=this.tiles.filter(t=>t.state==='waiting').sort((a,b)=>a.level-b.level||Math.max(Math.abs(b.x+b.w/2),Math.abs(b.y+b.h/2))-Math.max(Math.abs(a.x+a.w/2),Math.abs(a.y+a.h/2)));
     for(const t of waiting){
       const a=visible(t,future);
+      // Complete the outer ring first: no abandoned openings at the screen edge.
+      if(t.level!==waiting[0].level)break;
       if(missing<=TARGET||missing-a<TARGET-.016)continue;
       // Reserve the destination immediately so multiple arrivals cannot overfill the aperture.
       t.state='flight';t.started=this.time;missing-=a;
@@ -119,7 +121,7 @@ root.setup=function(){
   ui('pause').onclick=()=>{paused=!paused;ui('pause').textContent=paused?'Resume':'Pause';ui('pause').setAttribute('aria-pressed',String(paused));};
   function setImmersive(on){immersive=on;document.body.classList.toggle('immersive',on);ui('exit-immersive').hidden=!on;ui('immersive').setAttribute('aria-pressed',String(on));}
   ui('immersive').onclick=()=>setImmersive(!immersive);ui('exit-immersive').onclick=()=>setImmersive(false);
-  ui('fullscreen').onclick=async()=>{try{if(document.fullscreenElement){await document.exitFullscreen();}else{await document.documentElement.requestFullscreen();setImmersive(true);}}catch(e){ui('notice').textContent='Fullscreen unavailable';}};
+  ui('fullscreen').onclick=async()=>{ui('notice').textContent='';try{if(document.fullscreenElement){await document.exitFullscreen();}else{await document.documentElement.requestFullscreen();setImmersive(true);}}catch(e){setImmersive(true);ui('notice').textContent='Native fullscreen unavailable — immersive mode';}};
   document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)setImmersive(false);});
   document.addEventListener('keydown',e=>{if(/INPUT|SELECT|BUTTON/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(k===' '){e.preventDefault();ui('pause').click();}if(k==='r')ui('regenerate').click();if(k==='h')setImmersive(!immersive);if(k==='f')ui('fullscreen').click();if(k==='escape')setImmersive(false);});
   root.VOID_ASSEMBLY={stats:()=>({...sim.stats(),theme,speed,paused}),regenerate:seed=>{sim=new Assembly(seed);}};

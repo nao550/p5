@@ -9,7 +9,8 @@ for(let seed=0;seed<12;seed++){
   let count=0,inRange=0,total=0;
   for(let i=0;i<18000;i++){
     s.step(1/30);
-    if(i>300){const h=s.hole();count++;total+=h;if(h>=.30&&h<=.35)inRange++;}
+    if(i>300){const h=s.hole();count++;total+=h;if(h>=.30&&h<=.35)inRange++;
+      assert(!s.tiles.some(t=>t.state==='waiting'&&Math.max(Math.abs(t.x),Math.abs(t.y),Math.abs(t.x+t.w),Math.abs(t.y+t.h))*s.zoom>.5),'waiting tiles stay away from the viewport edge');}
     assert(s.tiles.length<250,'bounded tile count');
     assert(Number.isFinite(s.zoom)&&s.zoom<=4,'bounded scale');
   }
